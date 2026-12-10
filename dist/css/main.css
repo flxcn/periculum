@@ -62,7 +62,16 @@ button:hover {
 
 /* line 65, ../scss/main.scss */
 .map {
+  width: 707px;
+  min-width: 0;
   margin: 0 auto;
+}
+
+.map > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
 }
 
 /* line 69, ../scss/main.scss */
