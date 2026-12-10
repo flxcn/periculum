@@ -87,7 +87,7 @@ const continents = [
         bonus: 2
     },
     {
-        areas: ["raetia", "italia"],
+        areas: ["raetia", "italia", "sicilia", "corsica_et_sardinia"],
         name: "italiae",
         bonus: 1
     }
@@ -114,7 +114,7 @@ const countries = [
     {name: "lycia_et_pamphylia", continent: "asiana", owner: "none", color:"white", "army": 0, neighbours: ["asia", "galatia", "cilicia"]},
     {name: "asia", continent: "asiana", owner: "none", color:"white", "army": 0, neighbours: ["achaia", "macedonia", "thracia","bithynia_et_pontus","galatia","lycia_et_pamphylia"]},
     
-    {name: "africa_proconsularis", continent: "africae", owner: "none", color:"white", "army": 0, neighbours: ["mauretania_caesariensis", "italia","cyrenaica"]},
+    {name: "africa_proconsularis", continent: "africae", owner: "none", color:"white", "army": 0, neighbours: ["mauretania_caesariensis", "sicilia", "corsica_et_sardinia", "cyrenaica"]},
     {name: "mauretania_caesariensis", continent: "africae", owner: "none", color:"white", "army": 0, neighbours: ["mauretania_tingitana", "africa_proconsularis"]},
     
     {name: "achaia", continent: "moesiarum", owner: "none", color:"white", "army": 0, neighbours: ["epirus", "macedonia","asia"]},
@@ -135,7 +135,9 @@ const countries = [
     {name: "noricum", continent: "pannoniarum", owner: "none", color:"white", "army": 0, neighbours: ["raetia", "italia", "pannonia_superior"]},
     
     {name: "raetia", continent: "italiae", owner: "none", color:"white", "army": 0, neighbours: ["germania_superior", "narbonensis", "italia", "noricum"]},
-    {name: "italia", continent: "italiae", owner: "none", color:"white", "army": 0, neighbours: ["narbonensis", "raetia", "noricum", "pannonia_superior", "dalmatia", "africa_proconsularis", "epirus"]},
+    {name: "italia", continent: "italiae", owner: "none", color:"white", "army": 0, neighbours: ["narbonensis", "raetia", "noricum", "pannonia_superior", "dalmatia", "sicilia", "corsica_et_sardinia", "epirus"]},
+    {name: "sicilia", continent: "italiae", owner: "none", color:"white", "army": 0, neighbours: ["italia", "africa_proconsularis"]},
+    {name: "corsica_et_sardinia", continent: "italiae", owner: "none", color:"white", "army": 0, neighbours: ["italia", "africa_proconsularis"]},
     
     {name: "germania_superior", continent: "galliarum", owner: "none", color:"white", "army": 0, neighbours: ["germania_inferior", "belgica", "lugdunensis", "narbonensis", "italia", "noricum","raetia"]},
     {name: "germania_inferior", continent: "galliarum", owner: "none", color:"white", "army": 0, neighbours: ["belgica", "germania_superior"]},
@@ -150,9 +152,6 @@ const countries = [
     {name: "baetica", continent: "hispaniarum", owner: "none", color:"white", "army": 0, neighbours: ["lusitania", "tarraconensis", "mauretania_tingitana"]},
     {name: "mauretania_tingitana", continent: "hispaniarum", owner: "none", color:"white", "army": 0, neighbours: ["baetica","mauretania_caesariensis"]},
 
-    // {name: "corsica", continent: "North America", owner: "none", color:"white", "army": 0, neighbours: ["alaska", "western_us", "ontario", "northwest_territory"]},
-    // {name: "sardinia", continent: "North America", owner: "none", color:"white", "army": 0, neighbours: ["greenland", "quebec", "alberta", "western_us", "eastern_us", "northwest_territory"]},
-    // {name: "sicilia", continent: "North America", owner: "none", color:"white", "army": 0, neighbours: ["greenland", "eastern_us", "ontario"]},
     {name: "britannia", continent: "britanniarum", owner: "none", color:"white", "army": 0, neighbours: ["lugdunensis", "belgica"]}
     // {name: "creta", continent: "North America", owner: "none", color:"white", "army": 0, neighbours: ["greenland", "quebec", "alberta", "western_us", "eastern_us", "northwest_territory"]},
     // {name: "cyprus", continent: "North America", owner: "none", color:"white", "army": 0, neighbours: ["greenland", "quebec", "alberta", "western_us", "eastern_us", "northwest_territory"]},
@@ -249,7 +248,7 @@ function shuffle(array) {
 const infoName = Array.from(document.getElementsByClassName('country'));
 const infoLeader = Array.from(document.getElementsByClassName('leader'));
 const infoIncome = Array.from(document.getElementsByClassName('income'));
-const areas = Array.from(document.querySelectorAll('.area:not([data-province])'));
+const areas = Array.from(document.querySelectorAll('.area:not([data-province], .off-limits)'));
 const provinceShapes = new Map(areas.map(area => [area.id, [area]]));
 document.querySelectorAll('.area[data-province]').forEach(island => {
     provinceShapes.get(island.dataset.province).push(island);
@@ -343,42 +342,37 @@ Gamestate.start = function(){
     }
     
     //Add Initial Armies to Game
-    shuffle(areas).forEach((area, i) => {
-    this.countries.forEach(country => {     
-        if (country.name === area.id) {
-            //Using module as i = 42 areas 
-            country.army = this.placeInitialArmy(i);
-            country.owner = this.players[i % 6].name;
-            country.color = this.players[i % 6].color;
-            this.players[i % 6].areas.push(area.id)
-            setTimeout(() => {     
-                updateProvinceColor(country);
-                updateTroopCount(country);
-            }, 25 * i)
-        }
-    })
-  })
-  this.player.army += 10;
-  this.player.reserve += 10;
-  this.updateInfo();
+    shuffle([...this.countries]).forEach((country, i) => {
+        const owner = this.players[i % this.players.length];
+        country.army = this.placeInitialArmy(owner, i);
+        country.owner = owner.name;
+        country.color = owner.color;
+        owner.areas.push(country.name);
+        setTimeout(() => {
+            updateProvinceColor(country);
+            updateTroopCount(country);
+        }, 25 * i);
+    });
+    this.player.army += 10;
+    this.player.reserve += 10;
+    this.updateInfo();
 }
 
 //Handle Initial Army Placement at Random
-Gamestate.placeInitialArmy = function(i){
-    let reserve = this.players[i % 6].reserve;
-    if(i > 35){  //dump remaining army on last area
-        this.players[i % 6].reserve = this.players[i % 6].bonus;
-        this.players[i % 6].army += this.players[i % 6].reserve;
-        return reserve;       
+Gamestate.placeInitialArmy = function(player, index) {
+    if (index + this.players.length >= this.countries.length) {
+        // Place the rest of the starting army on the player's last province.
+        const reserve = player.reserve;
+        player.reserve = player.bonus;
+        player.army += player.reserve;
+        return reserve;
     }
-    if(this.players[i % 6].reserve > 2){
-        let rand = Math.floor((Math.random()) * 4);
-        this.players[i % 6].reserve -= rand;      
-        return rand
+    if (player.reserve > 2) {
+        const troops = Math.floor(Math.random() * 4);
+        player.reserve -= troops;
+        return troops;
     }
-    else {
-        return 0;
-    }
+    return 0;
 }
 
 //Win/Lose Handlers
@@ -756,7 +750,7 @@ Gamestate.battle = function(country, opponent, player, i){
     }
     
     //Win Condition
-    if(player.areas.length === 40){
+    if(player.areas.length === this.countries.length){
         this.gameOver = true;
         this.win(player);
     }    
