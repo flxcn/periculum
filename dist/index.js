@@ -249,7 +249,11 @@ function shuffle(array) {
 const infoName = Array.from(document.getElementsByClassName('country'));
 const infoLeader = Array.from(document.getElementsByClassName('leader'));
 const infoIncome = Array.from(document.getElementsByClassName('income'));
-const areas = Array.from(document.getElementsByClassName('area'));
+const areas = Array.from(document.querySelectorAll('.area:not([data-province])'));
+const provinceShapes = new Map(areas.map(area => [area.id, [area]]));
+document.querySelectorAll('.area[data-province]').forEach(island => {
+    provinceShapes.get(island.dataset.province).push(island);
+});
 const bar = Array.from(document.getElementsByClassName('bar'));
 
 const map = document.querySelector('svg');
@@ -289,7 +293,6 @@ Gamestate.aiTurn = false;
 Gamestate.timeInterval = 1000; //Time between AI Turns
 Gamestate.gameOver = false;
 Gamestate.prevCountry = null; //Store previously selected country
-Gamestate.prevTarget = null; //Store previously selected target;
 
 //Game Setup
 
@@ -314,10 +317,9 @@ Gamestate.start = function(){
     this.aiTurn = false;
     this.timeInterval = 1000;
     this.gameOver = false;
-    this.prevCountry = null;
-    this.prevTarget = null;
     this.turn = 1;
     this.stage = "Fortify";
+    this.selectAttackCountry(null);
     turnInfoMessage.textContent = "Click on your own areas to place reserve armies";
     this.countries = JSON.parse(JSON.stringify(countries));
     this.players = JSON.parse(JSON.stringify(players));
@@ -331,10 +333,6 @@ Gamestate.start = function(){
     reserveDisplay.innerHTML = 12;
     playerName.textContent = this.player.name;
     playerCountry.textContent = this.player.country;
-    
-    if(this.prevTarget){
-        this.prevTarget.classList.remove('flash');
-    }
     
     //Add Players details to Info Panel
     for(let j = 0; j < this.players.length; j++){ 
@@ -354,7 +352,7 @@ Gamestate.start = function(){
             country.color = this.players[i % 6].color;
             this.players[i % 6].areas.push(area.id)
             setTimeout(() => {     
-                area.style.fill = country.color;
+                updateProvinceColor(country);
                 updateTroopCount(country);
             }, 25 * i)
         }
@@ -398,6 +396,12 @@ Gamestate.restart = function(){
 
 function updateTroopCount(country) {
     document.getElementById(`troops-${country.name}`).textContent = country.army;
+}
+
+function updateProvinceColor(country) {
+    provinceShapes.get(country.name).forEach(shape => {
+        shape.style.fill = country.color;
+    });
 }
 
 //Update Display and Strength Bar
@@ -454,20 +458,21 @@ Gamestate.continentBonus = function(player){
 //Player
 
 Gamestate.handleClick = function(e){
+    const province = e.target.dataset.province || e.target.id;
     if(this.stage === "Fortify"){
-        this.addArmy(e);
+        this.addArmy(province, e.shiftKey);
     }
     else if(this.stage === "Battle"){
-        this.attack(e);
+        this.attack(province);
     }  
 }
 
 //Fortify area on player click
-Gamestate.addArmy = function(e){ 
+Gamestate.addArmy = function(province, shiftKey){
     this.countries.forEach(country => {
         //Check if Target is in country array and player has enough in reserve and player owns territory
-        if(e.target.id === country.name && this.player.reserve > 0 && country.owner === this.player.name){
-            if(e.shiftKey){
+        if(province === country.name && this.player.reserve > 0 && country.owner === this.player.name){
+            if(shiftKey){
                 country.army += this.player.reserve;     
                 this.player.reserve = 0;
             }
@@ -480,6 +485,7 @@ Gamestate.addArmy = function(e){
             //Once reserve is empty, battle stage can start
             if(this.player.reserve === 0){
                 this.stage = "Battle";
+                this.selectAttackCountry(null);
                 turnInfo.textContent = this.stage;
                 turnInfoMessage.textContent = "Choose a province to attack from then a target";
             }
@@ -487,28 +493,37 @@ Gamestate.addArmy = function(e){
     })   
 }
 
-//Attack handler finds Attacking and defending countries and passes to the battle function
-Gamestate.attack = function(e){
-    //Remove flash animation from previous area 
-    if(this.prevTarget){
-        this.prevTarget.classList.remove('flash');
+Gamestate.canAttack = function(attacker, defender) {
+    return attacker !== null &&
+        attacker.owner === this.player.name &&
+        attacker.army > 0 &&
+        defender.owner !== attacker.owner &&
+        attacker.neighbours.includes(defender.name);
+}
+
+Gamestate.selectAttackCountry = function(country) {
+    this.prevCountry = country;
+    const inBattle = this.stage === "Battle" && !this.gameOver;
+    this.countries.forEach(province => {
+        const isSource = inBattle && this.countries.some(target => this.canAttack(province, target));
+        const isTarget = inBattle && this.canAttack(country, province);
+        provinceShapes.get(province.name).forEach(shape => {
+            shape.classList.toggle('flash', province === country);
+            shape.classList.toggle('attack-source', isSource);
+            shape.classList.toggle('attack-target', isTarget);
+        });
+    });
+}
+
+Gamestate.attack = function(province) {
+    const country = this.countries.find(target => target.name === province);
+    if (!country) {
+        return;
     }
-    this.countries.forEach(country => {
-        if(e.target.id === country.name){
-            e.target.classList.add('flash');
-            this.prevTarget = e.target;
-            if(this.prevCountry){
-                if(this.prevCountry.name !== country.name && this.prevCountry.owner !== country.owner && this.prevCountry.owner === this.player.name){
-                    this.prevCountry.neighbours.forEach(neighbour => {               
-                      if(neighbour === country.name && neighbour.owner !== country.name && this.prevCountry.army > 0){       
-                        return this.battle(this.prevCountry, country, this.player, 0);            
-                      }                
-                     })
-                 }      
-            }
-            this.prevCountry = country;
-        }
-    });   
+    if (this.canAttack(this.prevCountry, country)) {
+        this.battle(this.prevCountry, country, this.player, 0);
+    }
+    this.selectAttackCountry(country);
 }
 
 //Computer
@@ -518,10 +533,8 @@ Gamestate.aiMove = function(){
     if(this.gameOver){
         return;
     }
-    if(this.prevTarget){
-        this.prevTarget.classList.remove('flash');
-    }
     this.stage = "AI Turn";
+    this.selectAttackCountry(null);
     turnInfoMessage.textContent = "";
     
     for(let i = 1; i <= this.players.length; i++){  
@@ -653,7 +666,6 @@ Gamestate.aiAttack = function(country, i){
 
 Gamestate.battle = function(country, opponent, player, i){
     
-    let defender = document.getElementById(`${opponent.name}`)
     let opp;
     this.players.forEach(p => {
         if(p.name === opponent.owner){
@@ -692,7 +704,7 @@ Gamestate.battle = function(country, opponent, player, i){
         opponent.owner = player.name;
         opponent.color = player.color;
         player.areas.push(opponent.name);
-        defender.style.fill = opponent.color;
+        updateProvinceColor(opponent);
         opponent.army = Math.floor(country.army / 2);
         country.army = Math.ceil(country.army / 2);
         updateTroopCount(opponent);
