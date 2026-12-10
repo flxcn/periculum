@@ -70,12 +70,16 @@ button:hover {
   cursor: pointer;
 }
 
-/* line 73, ../scss/main.scss */
-.unit {
-  font-size: 1.2em;
-  font-family: "Alfa Slab One", sans-serif;
-  cursor: not-allowed;
+.troop-counts {
+  font: bold 40px Arial, sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
   fill: #fff;
+  stroke: #222;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  pointer-events: none;
 }
 
 /* line 82, ../scss/main.scss */

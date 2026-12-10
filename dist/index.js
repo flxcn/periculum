@@ -351,7 +351,7 @@ Gamestate.start = function(){
             this.players[i % 6].areas.push(area.id)
             setTimeout(() => {     
                 area.style.fill = country.color;
-                area.nextElementSibling.textContent = country.army;      
+                updateTroopCount(country);
             }, 25 * i)
         }
     })
@@ -390,6 +390,10 @@ Gamestate.win = function(player){
 Gamestate.restart = function(){
     modal.style.display = "block";
     winModal.style.display = "none";
+}
+
+function updateTroopCount(country) {
+    document.getElementById(`troops-${country.name}`).textContent = country.army;
 }
 
 //Update Display and Strength Bar
@@ -468,7 +472,7 @@ Gamestate.addArmy = function(e){
                 this.player.reserve -= 1;               
             }         
             reserveDisplay.innerHTML = this.player.reserve;
-            e.target.nextElementSibling.textContent = country.army;
+            updateTroopCount(country);
             //Once reserve is empty, battle stage can start
             if(this.player.reserve === 0){
                 this.stage = "Battle";
@@ -581,10 +585,10 @@ Gamestate.aiMove = function(){
                     })
                 })
                            
-                areaToFortify[0].army += this.players[i].reserve;
+                const fortifiedCountry = areaToFortify[0];
+                fortifiedCountry.army += this.players[i].reserve;
                 this.players[i].reserve = 0;
-                let areaOnMap = document.getElementById(`${areaToFortify[0].name}`);
-                areaOnMap.nextElementSibling.textContent = areaToFortify[0].army;
+                updateTroopCount(fortifiedCountry);
                                 
                 //Attack
                 
@@ -646,7 +650,6 @@ Gamestate.aiAttack = function(country, i){
 Gamestate.battle = function(country, opponent, player, i){
     
     let defender = document.getElementById(`${opponent.name}`)
-    let attacker = document.getElementById(`${country.name}`)
     let opp;
     this.players.forEach(p => {
         if(p.name === opponent.owner){
@@ -657,8 +660,8 @@ Gamestate.battle = function(country, opponent, player, i){
     //Battle Logic
     while(opponent.army >= 0){
         if(country.army === 0){
-            attacker.nextElementSibling.textContent = 0;
-            defender.nextElementSibling.textContent = opponent.army;
+            updateTroopCount(country);
+            updateTroopCount(opponent);
             return;
         }
         if(Math.random() > Math.random()){
@@ -686,10 +689,10 @@ Gamestate.battle = function(country, opponent, player, i){
         opponent.color = player.color;
         player.areas.push(opponent.name);
         defender.style.fill = opponent.color;
-        defender.nextElementSibling.textContent = Math.floor(country.army / 2);
         opponent.army = Math.floor(country.army / 2);
-        attacker.nextElementSibling.textContent = Math.ceil(country.army / 2);
         country.army = Math.ceil(country.army / 2);
+        updateTroopCount(opponent);
+        updateTroopCount(country);
         
         //If Defender has no areas left they are eliminated
         if(opp.areas.length === 0){
