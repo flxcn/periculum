@@ -106,7 +106,7 @@ const countries = [
     {name: "arabia_petraea", continent: "orientis", owner: "none", color:"white", "army": 0, neighbours: ["aegyptus", "iudaea", "syria"]},
     
     {name: "aegyptus", continent: "orientis", owner: "none", color:"white", "army": 0, neighbours: ["cyrenaica", "arabia_petraea"]},
-    {name: "cyrenaica", continent: "orientis", owner: "none", color:"white", "army": 0, neighbours: ["africa_proconsularis", "aegyptus"]},
+    {name: "cyrenaica", continent: "orientis", owner: "none", color:"white", "army": 0, neighbours: ["africa_proconsularis", "aegyptus", "achaia"]},
     
     {name: "cappadocia", continent: "pontica", owner: "none", color:"white", "army": 0, neighbours: ["bithynia_et_pontus", "galatia", "cilicia", "syria","mesopotamia","armenia"]},
     {name: "cilicia", continent: "orientis", owner: "none", color:"white", "army": 0, neighbours: ["lycia_et_pamphylia", "galatia", "cappadocia", "syria"]},
@@ -117,7 +117,7 @@ const countries = [
     {name: "africa_proconsularis", continent: "africae", owner: "none", color:"white", "army": 0, neighbours: ["mauretania_caesariensis", "sicilia", "corsica_et_sardinia", "cyrenaica"]},
     {name: "mauretania_caesariensis", continent: "africae", owner: "none", color:"white", "army": 0, neighbours: ["mauretania_tingitana", "africa_proconsularis"]},
     
-    {name: "achaia", continent: "moesiarum", owner: "none", color:"white", "army": 0, neighbours: ["epirus", "macedonia","asia"]},
+    {name: "achaia", continent: "moesiarum", owner: "none", color:"white", "army": 0, neighbours: ["epirus", "macedonia", "asia", "cyrenaica"]},
     {name: "moesia_superior", continent: "moesiarum", owner: "none", color:"white", "army": 0, neighbours: ["dalmatia", "pannonia_inferior", "dacia", "moesia_inferior","thracia","macedonia"]},
     {name: "pannonia_inferior", continent: "pannoniarum", owner: "none", color:"white", "army": 0, neighbours: ["dalmatia", "pannonia_superior", "dacia", "moesia_superior"]},
     
