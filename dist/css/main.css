@@ -276,13 +276,32 @@ button:hover {
   text-shadow: 2px 2px black;
 }
 /* line 252, ../scss/main.scss */
-.start-modal input {
-  font-size: 0.8em;
-  padding: 4px;
-  font-family: "Alfa Slab One", sans-serif;
+.start-modal select {
+  appearance: none;
+  font: inherit;
+  padding: 4px 32px 4px 8px;
   border-radius: 5px;
   margin: 5px 0;
 }
+
+.leader-picker {
+  display: inline-block;
+  position: relative;
+}
+
+.leader-picker::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid FieldText;
+  border-bottom: 2px solid FieldText;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
 /* line 259, ../scss/main.scss */
 .start-modal button {
   margin: 10px auto;

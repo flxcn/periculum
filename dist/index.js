@@ -257,7 +257,6 @@ const map = document.querySelector('svg');
 const modal = document.querySelector('#start-modal');
 const reserveDisplay = document.querySelector('#reserve');
 const chosenLeader = document.querySelector('#chosen-leader');
-const chosenCountry = document.querySelector('#chosen-country');
 const submitName = document.querySelector('#submit-name');
 const bonusModal = document.querySelector('.bonus-modal');
 const bonusModalAmount = document.querySelector('.bonus-modal-amount');
@@ -297,6 +296,7 @@ Gamestate.prevTarget = null; //Store previously selected target;
 Gamestate.init = function(){
     modal.style.display = "block";
     winModal.style.display = "none";
+    players.forEach(({name}) => chosenLeader.add(new Option(name, name)));
     submitName.addEventListener('click', this.start.bind(this));
     restart.addEventListener('click', this.restart.bind(this));
     map.addEventListener('mousedown', this.handleClick.bind(this)); 
@@ -322,11 +322,15 @@ Gamestate.start = function(){
     this.countries = JSON.parse(JSON.stringify(countries));
     this.players = JSON.parse(JSON.stringify(players));
     this.player = this.players[0];
-    this.players[0].name = chosenLeader.value;
-    this.players[0].country = chosenCountry.value;
+    if (chosenLeader.selectedIndex > 0) {
+        // Swap identities between slots to preserve the human player's color and starting armies.
+        const opponent = this.players[chosenLeader.selectedIndex];
+        [this.player.name, opponent.name] = [opponent.name, this.player.name];
+        [this.player.country, opponent.country] = [opponent.country, this.player.country];
+    }
     reserveDisplay.innerHTML = 12;
-    playerName.textContent = chosenLeader.value;
-    playerCountry.textContent = chosenCountry.value;
+    playerName.textContent = this.player.name;
+    playerCountry.textContent = this.player.country;
     
     if(this.prevTarget){
         this.prevTarget.classList.remove('flash');
